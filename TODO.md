@@ -1,0 +1,1 @@
+- [x] Increase the size of lifecycle images (egg, larva, pupa, butterfly) in index.html by bumping container and image heights slightly

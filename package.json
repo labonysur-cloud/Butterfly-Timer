@@ -1,0 +1,16 @@
+{
+  "name": "butterfly-timer-desktop",
+  "version": "1.0.0",
+  "description": "Cute Butterfly Timer - desktop app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+  "package": "electron-packager . butterfly-timer --platform=win32 --arch=x64 --out=dist --overwrite --icon=assets/logo.ico"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^26.0.0",
+    "electron-packager": "^17.1.0"
+  }
+}

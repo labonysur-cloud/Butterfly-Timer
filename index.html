@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cute Butterfly Timer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Press Start 2P', cursive;
+            image-rendering: pixelated;
+            background-color: transparent; /* Removed background color and pattern */
+        }
+
+        /* Chunky pixel-art green frame around the card (blocky squares) */
+        .pixel-frame {
+            display: inline-block;
+            padding: 18px 12px; /* tightened padding */
+            background-image: url('assets/pixel-frame.svg');
+            background-repeat: no-repeat;
+            background-size: 100% 100%;
+            background-position: center;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+            border-radius: 8px;
+            position: relative;
+        }
+
+        /* Inner card: make transparent so there's no white border inside the pixel frame */
+        .pixel-frame > .card-inner {
+            background: transparent; /* remove white fill */
+            padding: 6px;
+            border-radius: 6px;
+            box-shadow: none; /* remove inset white highlight */
+        }
+
+        .shadow-soft { box-shadow: 0 6px 12px rgba(0,0,0,0.08); }
+
+        /* Softer, rounded button style */
+        .btn-cute {
+            transition: all 0.15s ease-in-out;
+            border-radius: 14px;
+            border: 2px solid rgba(74,74,74,0.6);
+            box-shadow: 0 6px 0 0 rgba(74,74,74,0.35);
+            font-size: 13px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+        }
+        .btn-cute:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 0 #4a4a4a;
+        }
+        .btn-cute:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 0 #4a4a4a;
+        }
+        
+        /* New button colors */
+        .btn-green { background-color: #A8D8B9; color: #3A6A4E; }
+        .btn-blue { background-color: #A2CEE5; color: #3A5F7E; }
+        .btn-red { background-color: #F8B4B4; color: #8B4B4B; }
+        
+
+        /* Animation for the butterfly */
+        @keyframes gentle-float {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        .butterfly-animate {
+            animation: gentle-float 4s ease-in-out infinite;
+        }
+        
+        /* Fade-in transition for image changes */
+        .lifecycle-image {
+            transition: opacity 0.4s ease-in-out, transform 0.4s ease-in-out;
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        .lifecycle-image.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Time preset buttons */
+        .time-btn {
+            border: 2px solid #e6efe6;
+            background-color: #f6fbf6;
+            padding: 6px 10px;
+            font-size: 11px;
+            transition: all 0.18s;
+            border-radius: 10px;
+            color: #556b56;
+        }
+        .time-btn.selected {
+            background-color: #D4EEDD; /* Soft green */
+            color: #3A6A4E;
+            border-color: #A8D8B9;
+            transform: scale(1.05);
+        }
+
+        /* Pulsing animation for timer display */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        .timer-pulsing {
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        /* Cute rounded timer card - make transparent so only the pixel frame shows */
+        .timer-card {
+            background: transparent;
+            border-radius: 12px;
+            padding: 8px 12px;
+            display: inline-block;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-3">
+
+    <div class="pixel-frame">
+        <div class="card-inner">
+
+    <div id="app" class="bg-[#EFF7F0] w-full max-w-xs mx-auto rounded-2xl shadow-xl p-3 md:p-4 space-y-3 border-2 border-green-200">
+
+        <!-- Header -->
+        <header class="text-center mt-1">
+            <h1 class="text-xl font-bold text-[#3A6A4E]">Butterfly Timer</h1>
+            <p class="text-gray-400 text-[10px] mt-1">a cute space for focus</p>
+        </header>
+
+        <!-- Life Cycle Image Display -->
+        <div class="relative flex items-center justify-center h-52 -mt-2">
+            <img id="egg-img" src="assets/egg.png" alt="An egg on a leaf" class="lifecycle-image absolute h-32 w-auto visible drop-shadow-sm -mt-1">
+            <img id="larva-img" src="assets/worm.png" alt="A cute caterpillar" class="lifecycle-image absolute h-34 w-auto drop-shadow-sm">
+            <img id="pupa-img" src="assets/larva.png" alt="A chrysalis hanging from a branch" class="lifecycle-image absolute h-36 w-auto drop-shadow-sm">
+            <img id="butterfly-img" src="assets/butterfly.png" alt="A beautiful butterfly" class="lifecycle-image absolute h-38 w-auto drop-shadow-sm">
+        </div>
+
+        <!-- Timer Display -->
+        <div class="text-center">
+            <div class="timer-card">
+                <p id="timer-display" class="text-2xl md:text-3xl font-bold text-[#3A6A4E] tracking-wider">25:00</p>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-100 rounded-full h-3 border-2 border-gray-200">
+            <div id="progress-bar" class="bg-gradient-to-r from-yellow-300 to-[#A8D8B9] h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        
+        <!-- Task Input -->
+        <div>
+            <label for="task-input" class="text-[10px] font-bold text-gray-500 mb-1 block text-center">Current Task:</label>
+            <input type="text" id="task-input" placeholder="What are you focusing on?" class="w-full p-2 border-2 border-gray-200 rounded-lg text-center focus:ring-2 focus:ring-green-300 focus:border-green-300 outline-none text-sm bg-white/50">
+        </div>
+
+        <!-- Time presets removed; using only custom inputs -->
+
+        <!-- Time Inputs (custom only, visible) -->
+    <div id="time-inputs" class="flex justify-center items-center gap-2">
+            <div>
+                <label for="minutes" class="text-[10px] font-bold text-gray-500 block mb-1">Minutes</label>
+                <input type="number" id="minutes" value="25" min="0" class="w-20 p-1 text-center border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-green-300 focus:border-green-300 outline-none" aria-label="Minutes input">
+            </div>
+            <div>
+                <label for="seconds" class="text-[10px] font-bold text-gray-500 block mb-1">Seconds</label>
+                <input type="number" id="seconds" value="0" min="0" max="59" class="w-20 p-1 text-center border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-green-300 focus:border-green-300 outline-none" aria-label="Seconds input">
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center justify-center space-x-2 pt-1">
+            <button id="start-btn" class="btn-cute btn-green w-20 text-sm shadow-soft">Start</button>
+            <button id="pause-btn" class="btn-cute btn-blue w-20 text-sm hidden shadow-soft">Pause</button>
+            <button id="reset-btn" class="btn-cute btn-red w-20 text-sm shadow-soft">Reset</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const minutesInput = document.getElementById('minutes');
+        const secondsInput = document.getElementById('seconds');
+        const timerDisplay = document.getElementById('timer-display');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const timeInputs = document.getElementById('time-inputs');
+        const taskInput = document.getElementById('task-input');
+        const images = {
+            egg: document.getElementById('egg-img'),
+            larva: document.getElementById('larva-img'),
+            pupa: document.getElementById('pupa-img'),
+            butterfly: document.getElementById('butterfly-img')
+        };
+
+        // Timer state
+        let timerInterval = null;
+        let totalSeconds = 0;
+        let remainingSeconds = 0;
+        let isRunning = false;
+        let isPaused = false;
+
+        // Audio for completion alert
+        let audioContext;
+        try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+            console.error("Web Audio API is not supported in this browser.");
+        }
+
+        // Custom alert box (override native alert)
+        function alert(message) {
+            const alertBox = document.createElement('div');
+            alertBox.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background-color: white;
+                padding: 20px 30px;
+                border-radius: 12px;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                z-index: 1000;
+                font-size: 0.8rem;
+                color: #333;
+                border: 2px solid #eee;
+                text-align: center;
+                backdrop-filter: blur(5px);
+                background-color: rgba(255, 255, 255, 0.8);
+            `;
+
+            const messageP = document.createElement('p');
+            messageP.textContent = message;
+
+            const closeBtn = document.createElement('button');
+            closeBtn.textContent = 'OK';
+            closeBtn.style.cssText = `
+                display: block;
+                margin: 15px auto 0;
+                padding: 8px 25px;
+                border: none;
+                background-color: #A8D8B9;
+                color: #3A6A4E;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: bold;
+                font-family: 'Press Start 2P', cursive;
+            `;
+
+            alertBox.appendChild(messageP);
+            alertBox.appendChild(closeBtn);
+            document.body.appendChild(alertBox);
+
+            closeBtn.onclick = () => {
+                alertBox.remove();
+            };
+        }
+
+        function playFinishSound() {
+            if (!audioContext) return;
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.type = 'sine';
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+
+            const now = audioContext.currentTime;
+            oscillator.frequency.setValueAtTime(523.25, now);
+            gainNode.gain.linearRampToValueAtTime(0.3, now + 0.05);
+            gainNode.gain.linearRampToValueAtTime(0, now + 0.25);
+
+            oscillator.frequency.setValueAtTime(659.25, now + 0.3);
+            gainNode.gain.linearRampToValueAtTime(0.3, now + 0.35);
+            gainNode.gain.linearRampToValueAtTime(0, now + 0.55);
+
+            oscillator.frequency.setValueAtTime(783.99, now + 0.6);
+            gainNode.gain.linearRampToValueAtTime(0.3, now + 0.65);
+            gainNode.gain.linearRampToValueAtTime(0, now + 0.9);
+
+            oscillator.start();
+            oscillator.stop(now + 1);
+        }
+
+        function updateDisplay() {
+            const mins = Math.floor(remainingSeconds / 60);
+            const secs = remainingSeconds % 60;
+            timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateImageAndProgress() {
+            if (totalSeconds === 0) {
+                progressBar.style.width = '0%';
+                return;
+            }
+
+            const elapsed = totalSeconds - remainingSeconds;
+            const progressPercentage = (elapsed / totalSeconds) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+
+            let currentStage = 'egg';
+            if (progressPercentage >= 99.9) {
+                currentStage = 'butterfly';
+            } else if (progressPercentage >= 66) {
+                currentStage = 'pupa';
+            } else if (progressPercentage >= 33) {
+                currentStage = 'larva';
+            }
+
+            Object.values(images).forEach(img => img.classList.remove('visible'));
+            images[currentStage].classList.add('visible');
+
+            images.butterfly.classList.toggle('butterfly-animate', currentStage === 'butterfly');
+        }
+
+        function timerTick() {
+            if (remainingSeconds > 0) {
+                remainingSeconds--;
+                updateDisplay();
+                updateImageAndProgress();
+            } else {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                timerDisplay.classList.remove('timer-pulsing');
+                isRunning = false;
+                isPaused = false;
+                playFinishSound();
+                alert('Time is up! Your butterfly has emerged!');
+                updateImageAndProgress();
+                startBtn.classList.remove('hidden');
+                pauseBtn.classList.add('hidden');
+                timeInputs.classList.remove('hidden');
+                taskInput.disabled = false;
+            }
+        }
+
+        startBtn.addEventListener('click', () => {
+            if (isRunning) return;
+
+            const minutes = parseInt(minutesInput.value, 10) || 0;
+            const seconds = parseInt(secondsInput.value, 10) || 0;
+
+            if (isNaN(minutes) || isNaN(seconds) || minutes < 0 || seconds < 0 || seconds > 59) {
+                alert("Please enter valid minutes and seconds (seconds between 0 and 59).");
+                return;
+            }
+
+            totalSeconds = (minutes * 60) + seconds;
+
+            if (totalSeconds === 0) {
+                alert("Please set a time greater than 0!");
+                return;
+            }
+
+            remainingSeconds = totalSeconds;
+            isRunning = true;
+            isPaused = false;
+
+            timeInputs.classList.add('hidden');
+            taskInput.disabled = true;
+            startBtn.classList.add('hidden');
+            pauseBtn.classList.remove('hidden');
+            pauseBtn.textContent = 'Pause';
+            timerDisplay.classList.add('timer-pulsing');
+
+            updateDisplay();
+            updateImageAndProgress();
+
+            timerInterval = setInterval(timerTick, 1000);
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            if (!isRunning) {
+                // Resume
+                if (remainingSeconds > 0) {
+                    isRunning = true;
+                    isPaused = false;
+                    pauseBtn.textContent = 'Pause';
+                    timerDisplay.classList.add('timer-pulsing');
+                    timerInterval = setInterval(timerTick, 1000);
+                }
+            } else {
+                // Pause
+                clearInterval(timerInterval);
+                timerInterval = null;
+                isPaused = true;
+                isRunning = false;
+                pauseBtn.textContent = 'Resume';
+                timerDisplay.classList.remove('timer-pulsing');
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            isRunning = false;
+            isPaused = false;
+
+            timerDisplay.classList.remove('timer-pulsing');
+
+            totalSeconds = 0;
+            remainingSeconds = 0;
+
+            timeInputs.classList.remove('hidden');
+            taskInput.disabled = false;
+            taskInput.value = '';
+            startBtn.classList.remove('hidden');
+            pauseBtn.classList.add('hidden');
+            pauseBtn.textContent = 'Pause';
+
+            progressBar.style.width = '0%';
+            updateDisplay();
+            updateImageAndProgress();
+        });
+
+        function initialize() {
+            totalSeconds = 1500;
+            remainingSeconds = totalSeconds;
+            updateDisplay();
+            updateImageAndProgress();
+        }
+
+        // Initialize the timer when the page loads
+        initialize();
+    </script>
+</body>
+</html>
+
+
+
